@@ -1,0 +1,31 @@
+# ─────────────────────────────────────────────────────────────────
+# PRAXIS — The Open Agentic Governance Operating System
+# Constructed and Owned by Vecêstá.co
+# https://github.com/vecesta-co/praxis
+# License: MIT
+# ─────────────────────────────────────────────────────────────────
+
+version: "1.0"
+global_rate_limit: 50
+
+rules:
+  - id: "allow_all_internal"
+    action: "allow"
+    agent_id: "internal_*"
+    reason: "Internal agents are trusted by default"
+
+  - id: "deny_filesystem_access"
+    action: "deny"
+    tool_name: "file_system_*"
+    reason: "File system access is forbidden for all agents in this scope"
+
+  - id: "high_trust_for_web_search"
+    action: "allow"
+    tool_name: "web_search"
+    min_trust: 0.8
+    reason: "Web search requires a trust score of at least 0.8"
+
+  - id: "redact_pii"
+    action: "allow"
+    redact_fields: ["email", "phone_number", "ssn"]
+    reason: "Redact PII from logs"

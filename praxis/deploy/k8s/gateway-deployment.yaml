@@ -1,0 +1,55 @@
+# ─────────────────────────────────────────────────────────────────
+# PRAXIS — The Open Agentic Governance Operating System
+# Constructed and Owned by Vecêstá.co
+# https://github.com/vecesta-co/praxis
+# License: MIT
+# ─────────────────────────────────────────────────────────────────
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: praxis-gateway
+  namespace: praxis
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: praxis-gateway
+  template:
+    metadata:
+      labels:
+        app: praxis-gateway
+    spec:
+      containers:
+      - name: gateway
+        image: ghcr.io/vecesta-co/praxis-gateway:latest
+        ports:
+        - containerPort: 8080
+        env:
+        - name: RUST_LOG
+          value: "info"
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: praxis-secrets
+              key: database-url
+        resources:
+          limits:
+            cpu: "1"
+            memory: "1Gi"
+          requests:
+            cpu: "500m"
+            memory: "512Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: praxis-gateway
+  namespace: praxis
+spec:
+  ports:
+  - port: 80
+    targetPort: 8080
+  selector:
+    app: praxis-gateway
+  type: LoadBalancer
