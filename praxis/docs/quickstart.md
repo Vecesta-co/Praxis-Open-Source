@@ -12,8 +12,8 @@ Follow these steps to get PRAXIS running on your local machine.
 ## 2. Installation
 
 ```bash
-git clone https://github.com/vecesta-co/praxis.git
-cd praxis
+git clone https://github.com/Vecesta-co/Praxis-Open-Source.git
+cd Praxis-Open-Source
 ./deploy/scripts/install.sh
 ```
 

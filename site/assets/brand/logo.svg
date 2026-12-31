@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="PRAXIS Logo">
+  <rect width="128" height="128" rx="20" fill="#070D19"/>
+  <rect x="6" y="6" width="116" height="116" rx="16" fill="none" stroke="#1E3A5F" stroke-width="2"/>
+  <!-- Outer governance hexagon -->
+  <polygon points="64,20 102,42 102,86 64,108 26,86 26,42" fill="#0F1A2E" stroke="#3B82F6" stroke-width="3.5"/>
+  <!-- Inner verification prism -->
+  <polygon points="64,34 88,48 88,80 64,94 40,80 40,48" fill="none" stroke="#06B6D4" stroke-width="2.5"/>
+  <!-- Check / proof core -->
+  <polyline points="50,64 60,74 79,53" fill="none" stroke="#F8FAFC" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

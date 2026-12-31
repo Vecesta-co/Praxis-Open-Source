@@ -8,7 +8,8 @@
 *Every Agent. Every Action. Every Proof.*
 
 Created by **Vansh Dhawan**, Founder, **Vecesta.co**  
-Repository: <https://github.com/Vecesta-co/Praxis-Open-Source>
+Live Project Website: <https://vecesta-co.github.io/Praxis-Open-Source/>  
+Repository: <https://github.com/Vecesta-co/Praxis-Open-Source> · [Issues](https://github.com/Vecesta-co/Praxis-Open-Source/issues) · [Releases](https://github.com/Vecesta-co/Praxis-Open-Source/releases)
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-3B82F6.svg)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11+-06B6D4.svg)
