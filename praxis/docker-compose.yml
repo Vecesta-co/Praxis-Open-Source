@@ -1,0 +1,118 @@
+# ─────────────────────────────────────────────────────────────────
+# PRAXIS — The Open Agentic Governance Operating System
+# Constructed and Owned by Vecêstá.co
+# https://github.com/vecesta-co/praxis
+# License: MIT
+# ─────────────────────────────────────────────────────────────────
+
+services:
+  praxis-postgres:
+    image: postgres:16-alpine
+    container_name: praxis-postgres
+    environment:
+      POSTGRES_DB: ${PRAXIS_DB_NAME:-praxis}
+      POSTGRES_USER: ${PRAXIS_DB_USER:-praxis}
+      POSTGRES_PASSWORD: ${PRAXIS_DB_PASSWORD:-praxis_secret}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U praxis"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - praxis-network
+
+  praxis-redis:
+    image: redis:7-alpine
+    container_name: praxis-redis
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - praxis-network
+
+  praxis-gateway:
+    build: 
+      context: .
+      dockerfile: gateway/Dockerfile
+    container_name: praxis-gateway
+    depends_on:
+      praxis-postgres:
+        condition: service_healthy
+      praxis-redis:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      PRAXIS_ENV: production
+      DATABASE_URL: postgres://${PRAXIS_DB_USER:-praxis}:${PRAXIS_DB_PASSWORD:-praxis_secret}@praxis-postgres:5432/${PRAXIS_DB_NAME:-praxis}
+      REDIS_URL: redis://praxis-redis:6379
+    networks:
+      - praxis-network
+    restart: unless-stopped
+
+  praxis-humangate:
+    build:
+      context: .
+      dockerfile: humangate/backend/Dockerfile
+    container_name: praxis-humangate
+    depends_on:
+      praxis-postgres:
+        condition: service_healthy
+      praxis-gateway:
+        condition: service_started
+    ports:
+      - "8081:8081"
+    environment:
+      DATABASE_URL: postgres://${PRAXIS_DB_USER:-praxis}:${PRAXIS_DB_PASSWORD:-praxis_secret}@praxis-postgres:5432/${PRAXIS_DB_NAME:-praxis}
+      PRAXIS_GATEWAY_URL: http://praxis-gateway:8080
+    networks:
+      - praxis-network
+    restart: unless-stopped
+
+  praxis-observatory:
+    build:
+      context: .
+      dockerfile: observatory/backend/Dockerfile
+    container_name: praxis-observatory
+    depends_on:
+      praxis-postgres:
+        condition: service_healthy
+      praxis-redis:
+        condition: service_healthy
+    ports:
+      - "8082:8082"
+    environment:
+      DATABASE_URL: postgres://${PRAXIS_DB_USER:-praxis}:${PRAXIS_DB_PASSWORD:-praxis_secret}@praxis-postgres:5432/${PRAXIS_DB_NAME:-praxis}
+      REDIS_URL: redis://praxis-redis:6379
+    networks:
+      - praxis-network
+    restart: unless-stopped
+
+  praxis-init:
+    image: alpine:latest
+    container_name: praxis-init
+    depends_on:
+      praxis-postgres:
+        condition: service_healthy
+    command: ["echo", "PRAXIS stack initialization complete."]
+    networks:
+      - praxis-network
+
+networks:
+  praxis-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:

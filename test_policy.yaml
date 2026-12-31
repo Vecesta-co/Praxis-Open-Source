@@ -1,0 +1,9 @@
+
+version: "1.0"
+rules:
+  - id: "allow_internal"
+    action: "allow"
+    agent_id: "*agent-*"
+  - id: "deny_blocked"
+    action: "deny"
+    agent_id: "*blocked-*"

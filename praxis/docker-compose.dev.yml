@@ -1,0 +1,32 @@
+# ─────────────────────────────────────────────────────────────────
+# PRAXIS — The Open Agentic Governance Operating System
+# Constructed and Owned by Vecêstá.co
+# https://github.com/vecesta-co/praxis
+# License: MIT
+# ─────────────────────────────────────────────────────────────────
+
+services:
+  praxis-gateway:
+    build:
+      args:
+        - MODE=dev
+    volumes:
+      - ./gateway:/app/gateway
+      - ./cryptoledger:/app/cryptoledger
+    environment:
+      PRAXIS_ENV: development
+      RUST_LOG: debug
+
+  praxis-humangate:
+    volumes:
+      - ./humangate/backend:/app/humangate/backend
+    environment:
+      PRAXIS_ENV: development
+      RELOAD: "true"
+
+  praxis-observatory:
+    volumes:
+      - ./observatory/backend:/app/observatory/backend
+    environment:
+      PRAXIS_ENV: development
+      RELOAD: "true"
