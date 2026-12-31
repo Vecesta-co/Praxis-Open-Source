@@ -353,6 +353,7 @@ class GovernanceRuntime:
                 reason=decision.reason,
                 matched_rule=decision.matched_rule,
                 payload={"args": payload or {}, "risk_level": decision.risk_level},
+                redact_fields=decision.redacted_fields,
             )
             raise GovernanceDeniedError(decision)
 
