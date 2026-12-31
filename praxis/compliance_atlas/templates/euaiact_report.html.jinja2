@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>PRAXIS Compliance Evidence Report</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; color: #111827; }
+    table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+    th, td { border: 1px solid #d1d5db; padding: 0.6rem; text-align: left; }
+    th { background: #f3f4f6; }
+    .COMPLIANT { color: #065f46; font-weight: 600; }
+    .PARTIAL { color: #92400e; font-weight: 600; }
+    .NON_COMPLIANT { color: #991b1b; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>PRAXIS Compliance Evidence Report</h1>
+  <p><strong>Standard:</strong> {{ report.standard }}</p>
+  <p><strong>Entries analyzed:</strong> {{ report.entries_analyzed }}</p>
+  <p><strong>Ledger verified:</strong> {{ report.ledger_verified }}</p>
+  <table>
+    <thead>
+      <tr><th>Article</th><th>Title</th><th>Status</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+      {% for item in report.articles %}
+      <tr>
+        <td>{{ item.article }}</td>
+        <td>{{ item.title }}</td>
+        <td class="{{ item.status }}">{{ item.status }}</td>
+        <td>{{ item.notes }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</body>
+</html>

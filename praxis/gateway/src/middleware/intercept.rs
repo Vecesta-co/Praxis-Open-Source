@@ -5,40 +5,40 @@
 // License: MIT
 // ─────────────────────────────────────────────────────────────────
 
-use ax_body::Body;
 use axum::{
     extract::Request,
+    http::HeaderValue,
     middleware::Next,
     response::Response,
-    http::HeaderValue,
 };
 use uuid::Uuid;
 
-pub async fn intercept_middleware(
-    mut req: Request,
-    next: Next,
-) -> Response {
-    // Fix for Flaw 7: Generate and propagate Trace-ID
-    let trace_id = req.headers()
+pub async fn intercept_middleware(mut req: Request, next: Next) -> Response {
+    let trace_id = req
+        .headers()
         .get("X-Praxis-Trace-ID")
         .and_then(|v| v.to_str().ok())
+        .filter(|s| s.len() <= 128 && s.is_ascii())
         .map(|s| s.to_string())
         .unwrap_or_else(|| Uuid::now_v7().to_string());
 
-    let agent_id = req.headers()
+    let agent_id = req
+        .headers()
         .get("X-Agent-ID")
         .and_then(|v| v.to_str().ok())
         .unwrap_or("anonymous");
 
     tracing::debug!(trace_id = %trace_id, agent_id = %agent_id, "Intercepting request");
 
-    // Inject Trace-ID into request headers for downstream services
-    req.headers_mut().insert("X-Praxis-Trace-ID", HeaderValue::from_str(&trace_id).unwrap());
+    if let Ok(val) = HeaderValue::from_str(&trace_id) {
+        req.headers_mut().insert("X-Praxis-Trace-ID", val);
+    }
 
     let mut response = next.run(req).await;
 
-    // Also return Trace-ID in the response headers for the client
-    response.headers_mut().insert("X-Praxis-Trace-ID", HeaderValue::from_str(&trace_id).unwrap());
+    if let Ok(val) = HeaderValue::from_str(&trace_id) {
+        response.headers_mut().insert("X-Praxis-Trace-ID", val);
+    }
 
     response
 }

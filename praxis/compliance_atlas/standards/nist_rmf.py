@@ -7,7 +7,7 @@
 
 from typing import List, Dict, Any
 
-class NISTRMFRenorter:
+class NISTRMFReporter:
     """
     Maps CryptoLedger entries to NIST AI RMF core functions.
     """

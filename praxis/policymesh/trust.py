@@ -11,8 +11,9 @@ from pathlib import Path
 from typing import Optional
 
 class TrustScorer:
-    def __init__(self, db_path: str | Path = "trust.db"):
+    def __init__(self, db_path: str | Path = "trust.db", default_score: float = 0.5):
         self.db_path = Path(db_path)
+        self.default_score = max(0.0, min(1.0, default_score))
         self._init_db()
         self.decay_factor = 0.99
         self.decay_interval = 3600
@@ -42,7 +43,8 @@ class TrustScorer:
                 "SELECT score, last_updated FROM trust_scores WHERE agent_id = ?",
                 (agent_id,)
             ).fetchone()
-            if not row: return 1.0
+            if not row:
+                return self.default_score
             score, last_updated = row
             now = int(time.time())
             intervals = (now - last_updated) // self.decay_interval

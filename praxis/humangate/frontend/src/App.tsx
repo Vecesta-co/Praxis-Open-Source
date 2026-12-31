@@ -1,57 +1,165 @@
-// ─────────────────────────────────────────────────────────────────
-// PRAXIS — The Open Agentic Governance Operating System
-// Constructed and Owned by Vecêstá.co
-// https://github.com/vecesta-co/praxis
-// License: MIT
-// ─────────────────────────────────────────────────────────────────
+import { useCallback, useEffect, useState } from 'react';
 
-import React, { useState, useEffect } from 'react';
-import { Shield, CheckCircle, XCircle, Clock } from 'lucide-react';
+interface Checkpoint {
+  id: number;
+  agent_id: string;
+  session_id: string;
+  action_description: string;
+  risk_level: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  status: 'PENDING' | 'APPROVED' | 'DENIED' | 'TIMEOUT';
+  reviewed_by?: string | null;
+  denial_reason?: string | null;
+  created_at: string;
+}
+
+const API_BASE = import.meta.env.VITE_HUMANGATE_URL || 'http://localhost:8081';
 
 export default function App() {
-  const [checkpoints, setCheckpoints] = useState([]);
+  const [checkpoints, setCheckpoints] = useState<Checkpoint[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reviewerId, setReviewerId] = useState('');
+  const [token, setToken] = useState('');
+  const [busyId, setBusyId] = useState<number | null>(null);
+
+  const loadCheckpoints = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const resp = await fetch(`${API_BASE}/checkpoints/`);
+      if (!resp.ok) {
+        throw new Error(`Failed to fetch checkpoints (HTTP ${resp.status})`);
+      }
+      const data: Checkpoint[] = await resp.json();
+      setCheckpoints(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to reach HumanGate API');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCheckpoints();
+  }, [loadCheckpoints]);
+
+  const handleDecision = async (id: number, action: 'approve' | 'deny') => {
+    if (!reviewerId.trim() || !token.trim()) {
+      setError('Enter both Reviewer ID and X-Reviewer-Token before submitting a decision.');
+      return;
+    }
+    setBusyId(id);
+    setError(null);
+    try {
+      const resp = await fetch(`${API_BASE}/checkpoints/${id}/${action}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Reviewer-Token': token.trim(),
+        },
+        body: JSON.stringify({
+          reviewer_id: reviewerId.trim(),
+          reason: action === 'approve' ? 'Approved via HumanGate UI' : 'Denied via HumanGate UI',
+        }),
+      });
+      if (!resp.ok) {
+        const body = await resp.json().catch(() => ({}));
+        throw new Error(body.detail || `Action failed (HTTP ${resp.status})`);
+      }
+      await loadCheckpoints();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Decision request failed');
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-50 font-sans p-8">
-      <header className="mb-12 border-b border-slate-800 pb-6 flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-indigo-400">
-            PRAXIS HumanGate
-          </h1>
-          <p className="text-slate-400 mt-1">Sovereign Human-in-the-Loop Governance</p>
-        </div>
-        <Shield className="w-10 h-10 text-blue-500" />
-      </header>
-
-      <main>
-        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {/* Mock Checkpoint Card */}
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-2xl hover:border-blue-500/50 transition-colors">
-            <div className="flex justify-between items-start mb-4">
-              <span className="px-2 py-1 bg-yellow-500/10 text-yellow-500 text-xs font-bold rounded uppercase tracking-wider">
-                Medium Risk
-              </span>
-              <Clock className="w-4 h-4 text-slate-500" />
-            </div>
-            <h3 className="text-lg font-semibold mb-2">Agent: research-bot-v1</h3>
-            <p className="text-slate-400 text-sm mb-4">
-              "Accessing sensitive healthcare database for patient history summary."
-            </p>
-            <div className="flex gap-3">
-              <button className="flex-1 bg-green-600 hover:bg-green-500 text-white py-2 rounded-lg font-medium transition-colors flex items-center justify-center gap-2">
-                <CheckCircle className="w-4 h-4" /> Approve
-              </button>
-              <button className="flex-1 bg-red-600 hover:bg-red-500 text-white py-2 rounded-lg font-medium transition-colors flex items-center justify-center gap-2">
-                <XCircle className="w-4 h-4" /> Deny
-              </button>
-            </div>
+    <div className="min-h-screen bg-slate-950 text-slate-100 p-8 font-sans">
+      <div className="max-w-4xl mx-auto space-y-6">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
+          <div>
+            <h1 className="text-2xl font-bold text-cyan-400">PRAXIS HumanGate</h1>
+            <p className="text-sm text-slate-400">Authenticated Human-in-the-Loop Approval Console</p>
           </div>
+          <button
+            onClick={loadCheckpoints}
+            className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-sm"
+          >
+            Refresh
+          </button>
+        </header>
+
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-900 border border-slate-800 rounded-lg p-4">
+          <input
+            type="text"
+            value={reviewerId}
+            onChange={(e) => setReviewerId(e.target.value)}
+            placeholder="Reviewer ID (e.g. vansh@vecesta.co)"
+            className="bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm"
+          />
+          <input
+            type="password"
+            value={token}
+            onChange={(e) => setToken(e.target.value)}
+            placeholder="X-Reviewer-Token"
+            className="bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm"
+          />
         </section>
-      </main>
-      
-      <footer className="mt-20 pt-8 border-t border-slate-800 text-center text-slate-600 text-sm">
-        Constructed and Owned by Vecêstá.co
-      </footer>
+
+        {error && (
+          <div className="bg-red-950/60 border border-red-800 text-red-200 rounded-lg p-3 text-sm">
+            {error}
+          </div>
+        )}
+
+        {loading ? (
+          <p className="text-slate-400 text-sm">Loading checkpoints from {API_BASE}...</p>
+        ) : checkpoints.length === 0 ? (
+          <div className="bg-slate-900 border border-slate-800 rounded-lg p-6 text-center text-slate-400">
+            No checkpoints found.
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {checkpoints.map((cp) => (
+              <div
+                key={cp.id}
+                className="bg-slate-900 border border-slate-800 rounded-lg p-5 flex flex-col gap-3"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-sm text-cyan-300">{cp.agent_id}</span>
+                  <span className="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-200">
+                    {cp.risk_level} · {cp.status}
+                  </span>
+                </div>
+                <p className="text-slate-100">{cp.action_description}</p>
+                <div className="text-xs text-slate-400">
+                  Session: {cp.session_id} · Created: {new Date(cp.created_at).toLocaleString()}
+                  {cp.reviewed_by ? ` · Reviewed by: ${cp.reviewed_by}` : ''}
+                </div>
+                {cp.status === 'PENDING' && (
+                  <div className="flex gap-3 pt-2">
+                    <button
+                      disabled={busyId === cp.id}
+                      onClick={() => handleDecision(cp.id, 'approve')}
+                      className="px-4 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-sm font-medium"
+                    >
+                      Approve
+                    </button>
+                    <button
+                      disabled={busyId === cp.id}
+                      onClick={() => handleDecision(cp.id, 'deny')}
+                      className="px-4 py-1.5 rounded bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-sm font-medium"
+                    >
+                      Deny
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

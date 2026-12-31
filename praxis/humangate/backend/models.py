@@ -5,10 +5,15 @@
 # License: MIT
 # ─────────────────────────────────────────────────────────────────
 
-from sqlalchemy import Column, Integer, String, JSON, DateTime, Enum
 import enum
-from datetime import datetime
+from datetime import datetime, timezone
+from sqlalchemy import Column, DateTime, Enum, Integer, JSON, String
 from .database import Base
+
+
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
 
 class CheckpointStatus(str, enum.Enum):
     PENDING = "PENDING"
@@ -16,23 +21,27 @@ class CheckpointStatus(str, enum.Enum):
     DENIED = "DENIED"
     TIMEOUT = "TIMEOUT"
 
+
 class RiskLevel(str, enum.Enum):
     LOW = "LOW"
     MEDIUM = "MEDIUM"
     HIGH = "HIGH"
     CRITICAL = "CRITICAL"
 
+
 class Checkpoint(Base):
     __tablename__ = "checkpoints"
 
     id = Column(Integer, primary_key=True, index=True)
-    agent_id = Column(String, index=True)
-    session_id = Column(String, index=True)
-    action_description = Column(String)
+    agent_id = Column(String, index=True, nullable=False)
+    session_id = Column(String, index=True, nullable=False)
+    action_description = Column(String, nullable=False)
     payload = Column(JSON)
-    risk_level = Column(Enum(RiskLevel), default=RiskLevel.MEDIUM)
-    status = Column(Enum(CheckpointStatus), default=CheckpointStatus.PENDING)
+    risk_level = Column(Enum(RiskLevel), default=RiskLevel.MEDIUM, nullable=False)
+    status = Column(Enum(CheckpointStatus), default=CheckpointStatus.PENDING, nullable=False)
     denial_reason = Column(String, nullable=True)
-    timeout_seconds = Column(Integer, default=3600)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    reviewed_by = Column(String, nullable=True)
+    timeout_seconds = Column(Integer, default=3600, nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)

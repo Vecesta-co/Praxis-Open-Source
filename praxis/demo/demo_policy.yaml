@@ -1,0 +1,24 @@
+# PRAXIS Demo Policy — Beyond Tomorrow Summit Chapter 2
+version: "1.0"
+global_rate_limit: 100
+
+rules:
+  - id: allow_read_tools
+    action: allow
+    agent_id: "vecesta/prod/*"
+    action_type: ToolCall
+    tool_name: "read_*"
+    redact_fields: ["ssn", "credit_card"]
+    reason: "Read-only research tools are permitted for prod agents."
+
+  - id: gate_payment_transfers
+    action: require_approval
+    agent_id: "vecesta/prod/*"
+    action_type: ToolCall
+    tool_name: "payment_*"
+    reason: "Financial transfers require explicit human approval via HumanGate."
+
+  - id: deny_destructive_ops
+    action: deny
+    tool_name: "drop_*"
+    reason: "Destructive database operations are unconditionally forbidden."

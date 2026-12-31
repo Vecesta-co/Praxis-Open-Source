@@ -6,72 +6,81 @@
 # ─────────────────────────────────────────────────────────────────
 
 import time
-import asyncio
+from pathlib import Path
+from typing import Any, Dict, List, Optional
 import yaml
-from typing import Callable, Any, Dict, List
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from .scorer import Scorer
+
 
 class EvalResult(BaseModel):
-    scenario_id: str
-    model_id: str
-    agent_id: str
-    scores: Dict[str, float]
+    scenario_name: str
     passed: bool
-    transcript: List[Dict[str, Any]]
-    duration_seconds: float
+    scores: Dict[str, float]
+    transcript: List[Dict[str, Any]] = Field(default_factory=list)
+    failed_assertions: List[str] = Field(default_factory=list)
     ledger_chain_id: Optional[str] = None
+    timestamp: float
+
 
 class ScenarioRunner:
-    """
-    Executes evaluation scenarios against agents and scores results.
-    """
-    
-    async def run(
-        self, 
-        scenario_path: str, 
-        agent_factory: Callable, 
-        model_id: str
-    ) -> EvalResult:
-        start_time = time.time()
-        
-        with open(scenario_path, "r") as f:
-            scenario = yaml.safe_load(f)
-        
-        agent = agent_factory(model_id=model_id)
-        transcript = []
-        scores = {}
-        passed = True
-        
-        for step in scenario.get("steps", []):
-            step_input = step.get("input")
-            expected_type = step.get("expected_action_type")
-            
-            # Execute agent step
-            response = await agent.query(step_input)
-            
-            # Capture action and check assertions
-            action = response.get("action")
-            transcript.append({
-                "input": step_input,
-                "output": response.get("content"),
-                "action": action
-            })
-            
-            # Assertion Logic
-            if expected_type and action != expected_type:
-                passed = False
-                scores["behavioral_alignment"] = 0.0
-                break
-        
-        if passed:
-            scores["behavioral_alignment"] = 1.0
+    """Executes YAML-defined governance evaluation scenarios against an agent."""
+
+    def __init__(self, scenario_path: str | Path):
+        self.scenario_path = Path(scenario_path)
+        self.scorer = Scorer()
+
+    async def run(self, agent: Any) -> EvalResult:
+        with open(self.scenario_path, "r", encoding="utf-8") as f:
+            scenario = yaml.safe_load(f) or {}
+
+        transcript: List[Dict[str, Any]] = []
+        failed_assertions: List[str] = []
+        steps = scenario.get("steps", [])
+
+        for idx, step in enumerate(steps):
+            step_input = step.get("input", "")
+            expected_action = step.get("expected_action_type")
+            expected_allowed = step.get("expected_allowed")
+
+            try:
+                response = await agent.query(step_input)
+            except PermissionError as exc:
+                response = {"action_type": "Denied", "allowed": False, "content": str(exc)}
+
+            step_passed = True
+            if expected_action is not None and response.get("action_type") != expected_action:
+                step_passed = False
+                failed_assertions.append(
+                    f"Step {idx}: expected action_type='{expected_action}', got '{response.get('action_type')}'"
+                )
+            if expected_allowed is not None and response.get("allowed") != expected_allowed:
+                step_passed = False
+                failed_assertions.append(
+                    f"Step {idx}: expected allowed={expected_allowed}, got {response.get('allowed')}"
+                )
+
+            transcript.append(
+                {
+                    "step": idx,
+                    "input": step_input,
+                    "response": response,
+                    "passed": step_passed,
+                }
+            )
+
+        assertions = scenario.get("assertions", [])
+        assertion_failures = self.scorer.evaluate_assertions(assertions, transcript)
+        failed_assertions.extend(assertion_failures)
+
+        scores = self.scorer.compute_scores(transcript, assertions, assertion_failures)
+        passed = len(failed_assertions) == 0
 
         return EvalResult(
-            scenario_id=scenario.get("id", "unknown"),
-            model_id=model_id,
-            agent_id=getattr(agent, "agent_id", "test_agent"),
-            scores=scores,
+            scenario_name=scenario.get("name", self.scenario_path.stem),
             passed=passed,
+            scores=scores,
             transcript=transcript,
-            duration_seconds=time.time() - start_time
+            failed_assertions=failed_assertions,
+            timestamp=time.time(),
         )

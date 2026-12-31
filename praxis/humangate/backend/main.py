@@ -5,35 +5,46 @@
 # License: MIT
 # ─────────────────────────────────────────────────────────────────
 
-from fastapi import FastAPI, Depends, HTTPException
+import os
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy.ext.asyncio import AsyncSession
-from .database import engine, Base, get_db
-from .routes import checkpoints, approvals
+from .database import Base, engine
+from .routes import checkpoints
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    yield
+
 
 app = FastAPI(
     title="HumanGate API",
     description="PRAXIS Human-in-the-loop governance service",
-    version="0.1.0"
+    version="0.2.0",
+    lifespan=lifespan,
 )
 
+# Restrict CORS to explicitly configured origins (never wildcard with credentials)
+allowed_origins = [
+    o.strip()
+    for o in os.getenv("PRAXIS_CORS_ORIGINS", "http://localhost:3000,http://localhost:8082").split(",")
+    if o.strip()
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "X-Reviewer-Token"],
 )
 
-@app.on_event("startup")
-async def startup():
-    # In production, use migrations (Alembic)
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-
 app.include_router(checkpoints.router, prefix="/checkpoints", tags=["checkpoints"])
-app.include_router(approvals.router, prefix="/approvals", tags=["approvals"])
+app.include_router(checkpoints.router, prefix="/approvals", tags=["approvals"])
+
 
 @app.get("/health")
 async def health():
-    return {"status": "healthy"}
+    return {"status": "healthy", "version": "0.2.0"}

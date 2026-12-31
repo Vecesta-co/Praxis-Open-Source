@@ -31,6 +31,7 @@ pub async fn ledger_write_middleware(
 
     // 1. Run the request
     let response = next.run(req).await;
+    let status_code = response.status().as_u16();
 
     // 2. Log the action to CryptoLedger in the background
     // This ensures sub-millisecond overhead for the proxying itself
@@ -39,7 +40,7 @@ pub async fn ledger_write_middleware(
             agent_id,
             session_id,
             ActionType::LLMRequest,
-            json!({ "status": response.status().as_u16() }),
+            json!({ "status": status_code }),
             None,
         );
         

@@ -1,82 +1,120 @@
-// ─────────────────────────────────────────────────────────────────
-// PRAXIS — The Open Agentic Governance Operating System
-// Constructed and Owned by Vecêstá.co
-// https://github.com/vecesta-co/praxis
-// License: MIT
-// ─────────────────────────────────────────────────────────────────
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Activity, Shield, RefreshCw } from 'lucide-react';
 
-import React from 'react';
-import { Activity, Shield, Cpu, BarChart3 } from 'lucide-react';
-import FleetStatus from './components/FleetStatus';
-import TrustHeatmap from './components/TrustHeatmap';
+interface FleetAgent {
+  agent_id: string;
+  last_action_type: string;
+  trust_score: number;
+}
 
-export default function App() {
+const API_BASE = import.meta.env.VITE_OBSERVATORY_URL || 'http://localhost:8082';
+
+function StatCard({ label, value, icon }: { label: string; value: string; icon: ReactNode }) {
   return (
-    <div className="min-h-screen p-8 max-w-7xl mx-auto">
-      <header className="flex items-center justify-between mb-12">
-        <div className="flex items-center gap-4">
-          <div className="p-3 bg-blue-600 rounded-2xl shadow-lg shadow-blue-500/20">
-            <Shield className="w-8 h-8 text-white" />
-          </div>
-          <div>
-            <h1 className="text-4xl font-black tracking-tighter text-white">
-              OBSERVATORY<span className="text-blue-500">.OS</span>
-            </h1>
-            <p className="text-slate-400 font-medium">Real-time Agentic Fleet Intelligence</p>
-          </div>
-        </div>
-        <div className="flex gap-6">
-          <StatCard label="Live Agents" value="24" icon={<Activity className="w-4 h-4" />} />
-          StatCard label="Compliance Score" value="98%" icon={<Shield className="w-4 h-4" />} />
-        </div>
-      </header>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-8">
-          <FleetStatus />
-          <div className="grid grid-cols-2 gap-8">
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 h-64">
-              <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
-                <BarChart3 className="w-5 h-5 text-indigo-400" /> Action Velocity
-              </h3>
-              {/* Chart Placeholder */}
-              <div className="w-full h-40 bg-slate-800/50 rounded-xl animate-pulse" />
-            </div>
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 h-64">
-              <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
-                <Cpu className="w-5 h-5 text-emerald-400" /> Resource Allocation
-              </h3>
-              {/* Chart Placeholder */}
-              <div className="w-full h-40 bg-slate-800/50 rounded-xl animate-pulse" />
-            </div>
-          </div>
-        </div>
-        <aside className="space-y-8">
-          <TrustHeatmap />
-          <div className="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-3xl p-8 text-white shadow-2xl">
-            <h3 className="text-xl font-bold mb-2">Governance Alert</h3>
-            <p className="text-blue-100 text-sm mb-6 opacity-90">
-              Agent 'trading-alpha' has exceeded its risk threshold. Action paused for manual review.
-            </p>
-            <button className="w-full py-3 bg-white text-blue-600 font-bold rounded-xl hover:bg-blue-50 transition-colors shadow-lg">
-              Review Now
-            </button>
-          </div>
-        </aside>
+    <div className="bg-slate-900 border border-slate-800 rounded-lg p-5 flex items-center justify-between">
+      <div>
+        <p className="text-xs uppercase tracking-wider text-slate-400">{label}</p>
+        <p className="text-2xl font-bold text-slate-100 mt-1">{value}</p>
       </div>
+      <div className="text-cyan-400">{icon}</div>
     </div>
   );
 }
 
-function StatCard({ label, value, icon }) {
+export default function App() {
+  const [agents, setAgents] = useState<FleetAgent[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadFleet = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const resp = await fetch(`${API_BASE}/api/v1/fleet/status`);
+      if (!resp.ok) {
+        throw new Error(`Observatory API error (HTTP ${resp.status})`);
+      }
+      const data = await resp.json();
+      setAgents(Array.isArray(data.agents) ? data.agents : []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to reach Observatory API');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadFleet();
+    const timer = window.setInterval(loadFleet, 10000);
+    return () => window.clearInterval(timer);
+  }, [loadFleet]);
+
+  const avgTrust =
+    agents.length > 0
+      ? (agents.reduce((sum, a) => sum + a.trust_score, 0) / agents.length).toFixed(2)
+      : '—';
+
   return (
-    <div className="px-6 py-3 bg-slate-900 border border-slate-800 rounded-2xl flex items-center gap-4">
-      <div className="p-2 bg-slate-800 rounded-lg text-slate-400">
-        {icon}
-      </div>
-      <div>
-        <div className="text-xs font-bold text-slate-500 uppercase tracking-widest">{label}</div>
-        <div className="text-xl font-black text-white">{value}</div>
+    <div className="min-h-screen bg-slate-950 text-slate-100 p-8 font-sans">
+      <div className="max-w-5xl mx-auto space-y-6">
+        <header className="flex items-center justify-between border-b border-slate-800 pb-4">
+          <div>
+            <h1 className="text-2xl font-bold text-cyan-400">PRAXIS Observatory</h1>
+            <p className="text-sm text-slate-400">Live Agent Fleet Telemetry & Trust Scores</p>
+          </div>
+          <button
+            onClick={loadFleet}
+            className="flex items-center gap-2 px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-sm"
+          >
+            <RefreshCw className="w-4 h-4" /> Refresh
+          </button>
+        </header>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <StatCard label="Observed Agents" value={String(agents.length)} icon={<Activity className="w-5 h-5" />} />
+          <StatCard label="Average Trust Score" value={avgTrust} icon={<Shield className="w-5 h-5" />} />
+        </div>
+
+        {error && (
+          <div className="bg-red-950/60 border border-red-800 text-red-200 rounded-lg p-3 text-sm">
+            {error}
+          </div>
+        )}
+
+        <section className="bg-slate-900 border border-slate-800 rounded-lg overflow-hidden">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-slate-800/70 text-slate-300">
+              <tr>
+                <th className="px-4 py-3">Agent ID</th>
+                <th className="px-4 py-3">Last Action Type</th>
+                <th className="px-4 py-3">Trust Score</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800">
+              {loading ? (
+                <tr>
+                  <td colSpan={3} className="px-4 py-6 text-center text-slate-400">
+                    Loading live fleet status from {API_BASE}...
+                  </td>
+                </tr>
+              ) : agents.length === 0 ? (
+                <tr>
+                  <td colSpan={3} className="px-4 py-6 text-center text-slate-400">
+                    No fleet events received yet. POST events to {API_BASE}/api/v1/fleet/events.
+                  </td>
+                </tr>
+              ) : (
+                agents.map((a) => (
+                  <tr key={a.agent_id}>
+                    <td className="px-4 py-3 font-mono text-cyan-300">{a.agent_id}</td>
+                    <td className="px-4 py-3">{a.last_action_type}</td>
+                    <td className="px-4 py-3 font-semibold">{a.trust_score.toFixed(2)}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </section>
       </div>
     </div>
   );

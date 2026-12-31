@@ -1,0 +1,24 @@
+# Virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# Local databases & secrets
+.env
+*.db
+*.sqlite
+keys/
+*.key
+*.pem
+*.pub
+
+# Rust & Node build outputs
+praxis/target/
+**/target/
+**/node_modules/
+**/dist/

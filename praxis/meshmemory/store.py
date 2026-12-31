@@ -37,10 +37,13 @@ class MeshMemory:
         scope: str = "private",
         allowed_readers: Optional[List[str]] = None
     ) -> str:
-        # 1. Serialize and encrypt
+        if scope not in ("private", "shared", "org"):
+            raise ValueError(f"Invalid memory scope: '{scope}'. Must be 'private', 'shared', or 'org'.")
+        # 1. Serialize and encrypt with AAD binding to agent_id:key
         json_val = json.dumps(value)
         agent_key = derive_agent_key(self.master_key, agent_id)
-        encrypted_val = encrypt_value(agent_key, json_val)
+        aad = f"{agent_id}:{key}"
+        encrypted_val = encrypt_value(agent_key, json_val, aad=aad)
         
         # 2. Store
         expiry = int(time.time() + ttl_seconds) if ttl_seconds else None
@@ -52,8 +55,6 @@ class MeshMemory:
             scope=scope,
             allowed_readers=allowed_readers
         )
-        
-        # 3. Log to CryptoLedger (via SDK/Gateway - internal mock here)
         return entry_id
 
     async def read(self, agent_id: str, key: str, requesting_agent_id: Optional[str] = None) -> Any:
@@ -61,15 +62,20 @@ class MeshMemory:
         if not entry:
             return None
         
-        # 1. Access Control Check
+        # 1. Access Control Check (fail-closed)
         req_id = requesting_agent_id or agent_id
-        if entry["scope"] == "private" and req_id != agent_id:
-            if not entry["allowed_readers"] or req_id not in entry["allowed_readers"]:
-                raise MemoryAccessDenied(f"Agent {req_id} denied access to {agent_id}'s memory")
+        if req_id != agent_id:
+            if entry["scope"] == "private":
+                if not entry["allowed_readers"] or req_id not in entry["allowed_readers"]:
+                    raise MemoryAccessDenied(f"Agent {req_id} denied access to {agent_id}'s memory")
+            elif entry["scope"] == "shared":
+                if not entry["allowed_readers"] or req_id not in entry["allowed_readers"]:
+                    raise MemoryAccessDenied(f"Agent {req_id} not in allowed_readers for {agent_id}'s shared memory")
         
-        # 2. Decrypt
+        # 2. Decrypt and verify AAD binding
         agent_key = derive_agent_key(self.master_key, agent_id)
-        decrypted_val = decrypt_value(agent_key, entry["value"])
+        aad = f"{agent_id}:{key}"
+        decrypted_val = decrypt_value(agent_key, entry["value"], aad=aad)
         return json.loads(decrypted_val)
 
     async def delete(self, agent_id: str, key: str) -> bool:

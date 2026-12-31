@@ -6,20 +6,65 @@
 // ─────────────────────────────────────────────────────────────────
 
 use super::LedgerStore;
-use crate::entry::LedgerEntry;
+use crate::entry::{ActionType, LedgerEntry};
 use anyhow::Result;
-use sqlx::sqlite::SqlitePool;
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
+use sqlx::sqlite::SqlitePool;
+use uuid::Uuid;
 
 pub struct SqliteLedgerStore {
     pool: SqlitePool,
 }
 
+type RawRow = (
+    String,
+    String,
+    String,
+    String,
+    String,
+    Option<String>,
+    String,
+    String,
+    Option<String>,
+    String,
+);
+
+fn parse_action_type(raw: &str) -> ActionType {
+    match raw {
+        "ToolCall" => ActionType::ToolCall,
+        "LLMRequest" => ActionType::LLMRequest,
+        "LLMResponse" => ActionType::LLMResponse,
+        "MemoryRead" => ActionType::MemoryRead,
+        "MemoryWrite" => ActionType::MemoryWrite,
+        "PolicyCheck" => ActionType::PolicyCheck,
+        "HumanGateEvent" => ActionType::HumanGateEvent,
+        _ => ActionType::Custom,
+    }
+}
+
+fn row_to_entry(row: RawRow) -> Result<LedgerEntry> {
+    let id = Uuid::parse_str(&row.0)?;
+    let payload: serde_json::Value = serde_json::from_str(&row.4)?;
+    let created_at: DateTime<Utc> = DateTime::parse_from_rfc3339(&row.9)?.with_timezone(&Utc);
+    Ok(LedgerEntry {
+        id,
+        agent_id: row.1,
+        session_id: row.2,
+        action_type: parse_action_type(&row.3),
+        payload,
+        previous_hash: row.5,
+        entry_hash: row.6,
+        signature: row.7,
+        timestamp_token: row.8,
+        created_at,
+    })
+}
+
 impl SqliteLedgerStore {
     pub async fn new(database_url: &str) -> Result<Self> {
         let pool = SqlitePool::connect(database_url).await?;
-        
-        // Initialize table
+
         sqlx::query(
             "CREATE TABLE IF NOT EXISTS ledger_entries (
                 id TEXT PRIMARY KEY,
@@ -32,8 +77,10 @@ impl SqliteLedgerStore {
                 signature TEXT NOT NULL,
                 timestamp_token TEXT,
                 created_at TEXT NOT NULL
-            )"
-        ).execute(&pool).await?;
+            )",
+        )
+        .execute(&pool)
+        .await?;
 
         Ok(Self { pool })
     }
@@ -44,7 +91,7 @@ impl LedgerStore for SqliteLedgerStore {
     async fn append(&self, entry: LedgerEntry) -> Result<()> {
         sqlx::query(
             "INSERT INTO ledger_entries (id, agent_id, session_id, action_type, payload, previous_hash, entry_hash, signature, timestamp_token, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .bind(entry.id.to_string())
         .bind(entry.agent_id)
@@ -61,25 +108,36 @@ impl LedgerStore for SqliteLedgerStore {
         Ok(())
     }
 
-    async fn get_by_id(&self, id: &uuid::Uuid) -> Result<Option<LedgerEntry>> {
-        // Implementation omitted for brevity but required for completeness in real file
-        // ...
-        Ok(None)
+    async fn get_by_id(&self, id: &Uuid) -> Result<Option<LedgerEntry>> {
+        let row = sqlx::query_as::<_, RawRow>(
+            "SELECT id, agent_id, session_id, action_type, payload, previous_hash, entry_hash, signature, timestamp_token, created_at
+             FROM ledger_entries WHERE id = ?",
+        )
+        .bind(id.to_string())
+        .fetch_optional(&self.pool)
+        .await?;
+        row.map(row_to_entry).transpose()
     }
 
     async fn get_latest(&self, agent_id: &str) -> Result<Option<LedgerEntry>> {
-        let row = sqlx::query_as::<_, (String, String, String, String, String, Option<String>, String, String, Option<String>, String)>(
-            "SELECT * FROM ledger_entries WHERE agent_id = ? ORDER BY created_at DESC LIMIT 1"
+        let row = sqlx::query_as::<_, RawRow>(
+            "SELECT id, agent_id, session_id, action_type, payload, previous_hash, entry_hash, signature, timestamp_token, created_at
+             FROM ledger_entries WHERE agent_id = ? ORDER BY created_at DESC LIMIT 1",
         )
         .bind(agent_id)
         .fetch_optional(&self.pool)
         .await?;
-
-        // Mapping row to LedgerEntry...
-        Ok(None)
+        row.map(row_to_entry).transpose()
     }
 
     async fn get_chain(&self, agent_id: &str) -> Result<Vec<LedgerEntry>> {
-        Ok(vec![])
+        let rows = sqlx::query_as::<_, RawRow>(
+            "SELECT id, agent_id, session_id, action_type, payload, previous_hash, entry_hash, signature, timestamp_token, created_at
+             FROM ledger_entries WHERE agent_id = ? ORDER BY created_at ASC",
+        )
+        .bind(agent_id)
+        .fetch_all(&self.pool)
+        .await?;
+        rows.into_iter().map(row_to_entry).collect()
     }
 }

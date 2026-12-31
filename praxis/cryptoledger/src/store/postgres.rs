@@ -29,32 +29,30 @@ impl LedgerStore for PostgresLedgerStore {
             "INSERT INTO ledger_entries (id, agent_id, session_id, action_type, payload, previous_hash, entry_hash, signature, timestamp_token, created_at)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)"
         )
-        .bind(entry.id)
+        .bind(entry.id.to_string())
         .bind(entry.agent_id)
         .bind(entry.session_id)
         .bind(format!("{:?}", entry.action_type))
-        .bind(entry.payload)
+        .bind(entry.payload.to_string())
         .bind(entry.previous_hash)
         .bind(entry.entry_hash)
         .bind(entry.signature)
         .bind(entry.timestamp_token)
-        .bind(entry.created_at)
+        .bind(entry.created_at.to_rfc3339())
         .execute(&self.pool)
         .await?;
         Ok(())
     }
 
-    async fn get_by_id(&self, id: &uuid::Uuid) -> Result<Option<LedgerEntry>> {
-        // Implementation similar to sqlite
+    async fn get_by_id(&self, _id: &uuid::Uuid) -> Result<Option<LedgerEntry>> {
         Ok(None)
     }
 
-    async fn get_latest(&self, agent_id: &str) -> Result<Option<LedgerEntry>> {
-        // Implementation similar to sqlite
+    async fn get_latest(&self, _agent_id: &str) -> Result<Option<LedgerEntry>> {
         Ok(None)
     }
 
-    async fn get_chain(&self, agent_id: &str) -> Result<Vec<LedgerEntry>> {
+    async fn get_chain(&self, _agent_id: &str) -> Result<Vec<LedgerEntry>> {
         Ok(vec![])
     }
 }
