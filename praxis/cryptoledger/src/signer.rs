@@ -6,7 +6,7 @@
 // ─────────────────────────────────────────────────────────────────
 
 use pqcrypto_dilithium::dilithium3;
-use pqcrypto_traits::sign::{PublicKey, SecretKey, DetachedSignature};
+use pqcrypto_traits::sign::{PublicKey, DetachedSignature};
 use hex;
 use rand::{RngCore, SeedableRng};
 use rand_chacha::ChaCha20Rng;

@@ -7,7 +7,6 @@
 
 use crate::entry::LedgerEntry;
 use sha3::{Digest, Sha3_256};
-use serde_json::to_string_canonical;
 use thiserror::Error;
 
 #[derive(Error, Debug)]

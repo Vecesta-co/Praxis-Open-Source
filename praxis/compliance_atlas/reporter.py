@@ -5,31 +5,64 @@
 # License: MIT
 # ─────────────────────────────────────────────────────────────────
 
-from typing import List, Optional
+import json
 from pathlib import Path
-from jinja2 import Environment, FileSystemLoader
+from typing import Any, Dict, List, Optional
+from jinja2 import Environment, FileSystemLoader, select_autoescape
 from .standards.euaiact import EUAIActMapper
 
+
 class ComplianceReporter:
-    """
-    Main interface for generating compliance reports.
-    """
-    
-    def __init__(self, template_dir: str = "templates"):
-        self.env = Environment(loader=FileSystemLoader(template_dir))
-        self.euaiact_mapper = EUAIActMapper()
+    """Generates compliance evidence reports in JSON and escaped HTML formats."""
 
-    def generate_html(self, standard: str, entries: List[dict], policy_config: dict) -> str:
-        if standard == "euaiact":
-            report_data = self.euaiact_mapper.generate_report(entries, policy_config)
-            template = self.env.get_template("euaiact_report.html.jinja2")
-            return template.render(report=report_data)
-        else:
-            raise ValueError(f"Standard {standard} not supported yet.")
+    def __init__(self, template_dir: str | Path = ""):
+        self.template_dir = (
+            Path(template_dir)
+            if template_dir
+            else Path(__file__).resolve().parent / "templates"
+        )
+        self.env = Environment(
+            loader=FileSystemLoader(str(self.template_dir)),
+            autoescape=select_autoescape(["html", "xml", "jinja2"]),
+        )
 
-    def save_pdf(self, html_content: str, output_path: str):
-        # In a real implementation, use WeasyPrint
-        # from weasyprint import HTML
-        # HTML(string=html_content).write_pdf(output_path)
-        with open(output_path, "w") as f:
-            f.write(html_content) # Mocking PDF as HTML for now
+    def build_report(
+        self,
+        standard: str,
+        entries: List[Dict[str, Any]],
+        policy_config: Dict[str, Any],
+        ledger_valid: Optional[bool] = None,
+    ) -> Dict[str, Any]:
+        if standard.lower() == "euaiact":
+            mapper = EUAIActMapper()
+            items = [item.model_dump() for item in mapper.generate_report(entries, policy_config, ledger_valid=ledger_valid)]
+            return {
+                "standard": "EU AI Act (indicator mapping — not legal certification)",
+                "ledger_verified": ledger_valid,
+                "entries_analyzed": len(entries),
+                "articles": items,
+            }
+        raise ValueError(f"Unsupported automated standard: '{standard}'. Supported: euaiact")
+
+    def generate_html(
+        self,
+        standard: str,
+        entries: List[Dict[str, Any]],
+        policy_config: Dict[str, Any],
+        ledger_valid: Optional[bool] = None,
+    ) -> str:
+        report = self.build_report(standard, entries, policy_config, ledger_valid=ledger_valid)
+        template = self.env.get_template("euaiact_report.html.jinja2")
+        return template.render(report=report)
+
+    def save_json(self, data: Dict[str, Any], output_path: str | Path) -> Path:
+        out = Path(output_path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        return out
+
+    def save_html(self, html_content: str, output_path: str | Path) -> Path:
+        out = Path(output_path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(html_content, encoding="utf-8")
+        return out

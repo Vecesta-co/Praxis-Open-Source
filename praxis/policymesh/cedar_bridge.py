@@ -5,19 +5,24 @@
 # License: MIT
 # ─────────────────────────────────────────────────────────────────
 
-from typing import Any, Dict
-from .models import PolicyRequest, PolicyDecision
+from .models import PolicyDecision, PolicyRequest
+
 
 class CedarBridge:
     """
-    Bridge to the Cedar Policy Language engine.
-    (Conceptual implementation - real version calls Cedar binary or library)
+    Placeholder bridge for future Cedar Policy Language engine integration.
+
+    SECURITY: Fails closed (returns allowed=False) because a real Cedar
+    evaluator is not bundled in this build. Never treat this stub as an
+    active authorization backend.
     """
-    
+
     def evaluate(self, request: PolicyRequest, cedar_policy: str) -> PolicyDecision:
-        # Mocking Cedar evaluation
         return PolicyDecision(
-            allowed=True, 
-            reason="Cedar evaluation succeeded",
-            matched_rule="cedar_policy_001"
+            allowed=False,
+            decision="deny",
+            reason="Cedar engine integration is not installed; failing closed.",
+            matched_rule="system.cedar_unavailable",
+            matched_rules=["system.cedar_unavailable"],
+            explanation=["CedarBridge is not yet connected to a real Cedar evaluator."],
         )

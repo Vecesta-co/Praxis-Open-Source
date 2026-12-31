@@ -7,8 +7,8 @@
 
 #[cfg(test)]
 mod tests {
-    use crate::entry::{LedgerEntry, ActionType};
-    use crate::chain::{compute_hash, verify_chain};
+    use cryptoledger::entry::{LedgerEntry, ActionType};
+    use cryptoledger::chain::{compute_hash, verify_chain};
     use serde_json::json;
 
     #[test]

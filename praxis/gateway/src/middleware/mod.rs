@@ -6,6 +6,7 @@
 // ─────────────────────────────────────────────────────────────────
 
 pub mod intercept;
+pub mod policy_cache;
 pub mod policy_check;
 pub mod ledger_write;
 pub mod rate_guard;

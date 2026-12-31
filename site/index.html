@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PRAXIS — Open Agentic Governance Operating System</title>
+  <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="brand-row">
+        <img src="assets/brand/logo.svg" alt="PRAXIS Logo" class="logo" />
+        <span class="badge">MIT · Self-Hostable · Model Agnostic</span>
+      </div>
+      <h1>PRAXIS</h1>
+      <p class="subtitle">The Open Agentic Governance Operating System</p>
+      <p class="tagline">Every Agent. Every Action. Every Proof.</p>
+      <p class="lead">
+        Enforce declarative policies, single-use human approvals, bounded multi-agent delegation,
+        encrypted agent memory, and tamper-evident audit trails at the runtime execution boundary.
+      </p>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/Vecesta-co/Praxis-Open-Source">View on GitHub</a>
+        <a class="btn secondary" href="https://github.com/Vecesta-co/Praxis-Open-Source/blob/main/praxis/docs/README.md">Read Documentation</a>
+        <a class="btn secondary" href="https://github.com/Vecesta-co/Praxis-Open-Source/blob/main/praxis/docs/architecture.md">Explore Architecture</a>
+        <a class="btn secondary" href="https://github.com/Vecesta-co/Praxis-Open-Source/blob/main/praxis/docs/hackathon/DEMO_SCRIPT.md">View Demo</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="grid">
+      <article class="card">
+        <h2>PolicyMesh</h2>
+        <p>YAML policies evaluated with strict <code>deny &gt; require_approval &gt; allow &gt; default-deny</code> precedence, conflict detection, and dry-run simulation.</p>
+      </article>
+      <article class="card">
+        <h2>HumanGate</h2>
+        <p>Token-authenticated approval checkpoints with reviewer identity, TTL expiration, atomic SQL updates, and single-use replay-proof tokens.</p>
+      </article>
+      <article class="card">
+        <h2>AuditLedger</h2>
+        <p>Append-only SQLite hash-chained ledger using canonical JSON, SHA3-256, Ed25519 signatures, and automatic secret redaction.</p>
+      </article>
+      <article class="card">
+        <h2>MeshMemory</h2>
+        <p>Per-agent AES-256-GCM encrypted memory with HKDF key derivation, AAD key binding, cross-agent access control, and TTL expiry.</p>
+      </article>
+    </section>
+
+    <section class="card quickstart">
+      <h2>Get Started</h2>
+      <pre><code>git clone https://github.com/Vecesta-co/Praxis-Open-Source.git
+cd Praxis-Open-Source
+python -m venv .venv
+.\.venv\Scripts\python.exe -m praxis.demo.run_demo
+.\.venv\Scripts\python.exe -m pytest praxis/tests -v</code></pre>
+    </section>
+  </main>
+
+  <footer class="container footer">
+    <p>Created by <strong>Vansh Dhawan</strong>, Founder of <strong>Vecesta.co</strong> · MIT License · <a href="https://github.com/Vecesta-co/Praxis-Open-Source">Vecesta-co/Praxis-Open-Source</a> · <a href="https://github.com/Vecesta-co/Praxis-Open-Source/issues">Issues</a></p>
+  </footer>
+</body>
+</html>

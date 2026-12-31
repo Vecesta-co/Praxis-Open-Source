@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="PRAXIS Banner">
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#132238" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="320" fill="#070D19"/>
+  <rect width="1200" height="320" fill="url(#grid)" opacity="0.55"/>
+  <rect x="0" y="0" width="1200" height="5" fill="#06B6D4"/>
+  <rect x="0" y="315" width="1200" height="5" fill="#3B82F6"/>
+
+  <!-- Geometric mark -->
+  <g transform="translate(88, 96)">
+    <polygon points="64,0 119,32 119,96 64,128 9,96 9,32" fill="#0F1A2E" stroke="#3B82F6" stroke-width="4"/>
+    <polygon points="64,20 100,41 100,87 64,108 28,87 28,41" fill="none" stroke="#06B6D4" stroke-width="2.5"/>
+    <polyline points="45,64 59,78 85,49" fill="none" stroke="#F8FAFC" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Typography -->
+  <text x="255" y="138" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="72" font-weight="700" fill="#F8FAFC" letter-spacing="6">PRAXIS</text>
+  <text x="258" y="182" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="24" font-weight="600" fill="#3B82F6">The Open Agentic Governance Operating System</text>
+  <text x="258" y="218" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="18" fill="#06B6D4">Every Agent. Every Action. Every Proof.</text>
+  <text x="258" y="258" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="14" fill="#94A3B8">Created by Vansh Dhawan  ·  Founder, Vecesta.co  ·  MIT License</text>
+</svg>

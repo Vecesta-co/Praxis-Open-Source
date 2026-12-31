@@ -1,104 +1,162 @@
-# PRAXIS — The Open Agentic Governance Operating System
-Constructed and Owned by Vecêstá.co (a solo company run by Vansh Dhawan)
-https://github.com/vecesta-co/praxis
-License: MIT
+<p align="center">
+  <img src="assets/brand/banner.svg" alt="PRAXIS — The Open Agentic Governance Operating System" width="100%" />
+</p>
 
-```text
- ██████╗ ██████╗  █████╗ ██╗  ██╗██╗███████╗
- ██╔══██╗██╔══██╗██╔══██╗╚██╗██╔╝██║██╔════╝
- ██████╔╝██████╔╝███████║ ╚███╔╝ ██║███████╗
- ██╔═══╝ ██╔══██╗██╔══██║ ██╔██╗ ██║╚════██║
- ██║     ██║  ██║██║  ██║██╔╝ ██╗██║███████║
- ╚═╝     ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝╚══════╝
-```
+# PRAXIS
 
-**Every agent. Every action. Every proof. Yours alone.**
+**The Open Agentic Governance Operating System**  
+*Every Agent. Every Action. Every Proof.*
 
-[![CI Status](https://github.com/vecesta-co/praxis/actions/workflows/ci.yml/badge.svg)](https://github.com/vecesta-co/praxis/actions)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/release/python-3110/)
-[![Rust 2021](https://img.shields.io/badge/rust-2021-orange.svg)](https://www.rust-lang.org/)
+Created by **Vansh Dhawan**, Founder, **Vecesta.co**  
+Live Project Website: <https://vecesta-co.github.io/Praxis-Open-Source/>  
+Repository: <https://github.com/Vecesta-co/Praxis-Open-Source> · [Issues](https://github.com/Vecesta-co/Praxis-Open-Source/issues) · [Releases](https://github.com/Vecesta-co/Praxis-Open-Source/releases)
 
-**Constructed and Owned by Vecêstá.co (a solo company run by Vansh Dhawan)**
+![License: MIT](https://img.shields.io/badge/License-MIT-3B82F6.svg)
+![Python 3.11+](https://img.shields.io/badge/Python-3.11+-06B6D4.svg)
+![Rust 2021](https://img.shields.io/badge/Rust-2021-1E3A5F.svg)
+![Status: Active Development](https://img.shields.io/badge/Status-Active_Development-10B981.svg)
 
-## Manifesto
+---
 
-The giants — Google, Microsoft, OpenAI, and Anthropic — are building walls. They offer governance as a service, a separately billed runtime, or a cloud-locked feature. They charge rent on the trust that should be your birthright as a builder. They want to be your infrastructure landlord.
+## What is PRAXIS?
 
-PRAXIS is the community's answer. It is a sovereign, auditable, and free Agentic Governance Operating System. It is designed to ensure that as agents move from simple chatbots to persistent, autonomous workloads, they remain under human control, follow explicit policy, and leave an immutable trail of proof.
+PRAXIS is an open-source, self-hostable governance layer that sits between AI agents and consequential operations such as database mutations, financial transfers, API calls, and delegated sub-agent tasks.
 
-We believe that governance cannot be bolted on; it must be the architecture. PRAXIS is that architecture.
+Instead of relying on prompt instructions alone, PRAXIS evaluates policies, checks human approvals, enforces delegation boundaries, isolates encrypted agent memory, and records tamper-evident audit trails at the **execution boundary**.
 
-## Feature Matrix
+## Why PRAXIS Exists
 
-| Feature | OpenAI Symphony | Microsoft AGT | Anthropic Managed | Asqav | **PRAXIS** |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| Self-hostable | ❌ | Partial | ❌ | ✅ | **✅** |
-| Post-quantum Signatures | ❌ | ❌ | ❌ | ✅ | **✅** |
-| Multi-agent Ledger | ❌ | ❌ | ❌ | 🔜 | **✅** |
-| Human-in-the-loop UI | ❌ | ❌ | ❌ | ❌ | **✅** |
-| Encrypted Memory | ❌ | ❌ | ❌ | ❌ | **✅** |
-| Community Eval | ❌ | ❌ | ❌ | ❌ | **✅** |
-| Model Agnostic | ❌ | Partial | ❌ | ✅ | **✅** |
+Autonomous AI agents fail in production when they can call tools without enforceable limits, execute sensitive actions without authenticated human review, leak secrets into plain-text logs, or pass broad parent privileges to sub-agents. PRAXIS provides a practical, local-first engineering layer to make agent behavior accountable and verifiable without cloud lock-in.
 
-## Quickstart
+## Core Capabilities (Verified Python Core)
 
-Get PRAXIS running in 5 commands:
-
-```bash
-# 1. Clone and enter
-git clone https://github.com/vecesta-co/praxis.git && cd praxis
-
-# 2. Initialize environment
-cp .env.example .env
-
-# 3. Generate ML-DSA-65 keys
-praxis init --generate-keys
-
-# 4. Start the stack
-docker-compose up -d
-
-# 5. Verify health
-praxis status
-```
+- **GovernanceRuntime (`praxis/core/runtime.py`)**: Single fail-closed execution boundary combining policy evaluation, approval verification, delegation checks, timeouts, trust updates, and audit logging.
+- **PolicyMesh (`praxis/policymesh/`)**: Declarative YAML rules with strict `deny > require_approval > allow > default-deny` precedence, namespaced agent ID enforcement, conflict detection, dry-run simulation, and explainable heuristic risk scoring.
+- **AuditLedger (`praxis/core/ledger.py`)**: SQLite-backed, append-only (trigger-guarded), canonical JSON, SHA3-256 hash-chained, Ed25519-signed audit ledger with recursive secret redaction and tamper verification (`verify()`).
+- **HumanGate (`praxis/humangate/`)**: FastAPI checkpoint service with `X-Reviewer-Token` authentication (fails closed with HTTP `503` if unset), reviewer identity tracking, TTL expiration, and atomic conditional SQL updates; paired with a wired React UI.
+- **MeshMemory (`praxis/meshmemory/`)**: AES-256-GCM + HKDF per-agent encrypted memory with AAD binding (`agent_id:key`), cross-agent access control, and TTL expiration.
+- **SDK, CLI, EvalForge, ComplianceAtlas, Observatory**: Fail-closed `@agent`/`@tool`/`@checkpoint` decorators, real CLI commands (`init`, `policy`, `verify`, `report`, `status`, `eval`), assertion-based scenario scoring, escaped HTML/JSON EU AI Act indicator reporting, and unified Prometheus metrics.
 
 ## Architecture
 
-```text
-┌────────────────────────────────────────────────────────────────┐
-│                        PRAXIS PLATFORM                         │
-│                  Constructed and Owned by Vecêstá.co (a solo company run by Vansh Dhawan)           │
-├──────────────┬──────────────┬──────────────┬───────────────────┤
-│  CryptoLedger│  PolicyMesh  │  HumanGate   │   MeshMemory      │
-│  (Rust core) │  (Python)    │  (FastAPI)   │   (Encrypted)     │
-├──────────────┴──────────────┴──────────────┴───────────────────┤
-│                    PRAXIS Gateway (Rust / Axum)                │
-├────────────────────────────────────────────────────────────────┤
-│              Framework Adapters (Plugin Layer)                 │
-│   LangChain │ CrewAI │ OpenAI Agents │ LangGraph │ Haystack    │
-├────────────────────────────────────────────────────────────────┤
-│      EvalForge │ ComplianceAtlas │ Observatory Dashboard       │
-└────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    Agent["AI Agent (@agent / @tool / @checkpoint)"] --> Runtime["GovernanceRuntime (praxis/core/runtime.py)"]
+    Runtime --> Policy["PolicyMesh (deny > approval > allow > default-deny)"]
+    Runtime --> Approval["ApprovalStore (single-use scoped tokens)"]
+    Runtime --> Ledger["AuditLedger (SQLite + SHA3-256 + Ed25519)"]
+    Runtime --> Exec["Target Callable (timeout guarded)"]
+    Agent --> Memory["MeshMemory (AES-256-GCM + HKDF + AAD)"]
 ```
 
-## Module Overview
+See [praxis/docs/architecture.md](praxis/docs/architecture.md) for the complete set of Mermaid diagrams (decision flow, human approval lifecycle, audit verification, multi-agent delegation, and memory protection).
 
-- **CryptoLedger**: A Rust-based, post-quantum secure hash-chain ledger that records every agent action with ML-DSA-65 signatures.
-- **PolicyMesh**: A declarative policy engine that enforces least-privilege tool access and trust-based execution limits.
-- **HumanGate**: An asynchronous human-in-the-loop checkpoint system for high-risk agent decisions.
-- **MeshMemory**: Encrypted, scoped agent memory that prevents cross-agent data leakage.
-- **EvalForge**: A community-driven evaluation harness for testing agent reliability and safety.
-- **ComplianceAtlas**: Automatic mapping of agent logs to regulatory standards like the EU AI Act and NIST RMF.
-- **Observatory**: A real-time dashboard for monitoring fleet health, trust scores, and budget burn.
+## Quickstart (Verified Local Setup)
 
-## Community
+```powershell
+# From the repository root (Python 3.11+)
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install pytest pytest-asyncio pytest-cov pydantic pyyaml cryptography httpx fastapi uvicorn sqlalchemy aiosqlite typer rich prometheus-client jinja2 greenlet
 
-- **Contributing**: See [CONTRIBUTING.md](CONTRIBUTING.md)
-- **Discord**: [Join our community](https://discord.gg/vecesta-praxis) (Placeholder)
-- **RFCs**: Browse our [RFC process](https://github.com/vecesta-co/praxis/tree/main/rfcs)
+# Run the live 10-step governance demonstration
+$env:PYTHONPATH = "."
+.\.venv\Scripts\python.exe -m praxis.demo.run_demo
 
-## License
+# Run the automated test suite
+.\.venv\Scripts\python.exe -m pytest praxis/tests -v
 
-Constructed and Owned by Vecêstá.co (a solo company run by Vansh Dhawan).
-This software is free. It will always be free at its core. No corporation owns its soul.
-Licensed under the [MIT License](LICENSE).
+# Run local latency benchmarks
+.\.venv\Scripts\python.exe -m praxis.demo.benchmark
+```
+
+## First Governed Agent
+
+```python
+import asyncio
+from praxis.core.runtime import GovernanceRuntime
+from praxis.sdk.decorators import configure_runtime, tool
+
+runtime = GovernanceRuntime(
+    policy_path="praxis/demo/demo_policy.yaml",
+    audit_db_path="praxis_audit.db",
+    trust_db_path="praxis_trust.db",
+)
+configure_runtime(runtime)
+
+@tool(tool_name="read_market_brief", agent_id="vecesta/prod/researcher-01")
+async def read_market_brief(topic: str) -> str:
+    return f"Brief ready for: {topic}"
+
+asyncio.run(read_market_brief("AI Governance"))
+```
+
+## Testing & Verified Performance
+
+- **Python Test Suite:** `16 passed, 0 failed` in `7.95s` (`pytest praxis/tests`)
+- **Live Demo:** `10/10` steps passed (`python -m praxis.demo.run_demo`)
+- **Rust Workspace:** `cargo check --workspace` exits `0`; `cargo test -p cryptoledger` reports `2 passed, 0 failed`
+
+Measured local latency (Windows, Python 3.11.9, SQLite default fsync):
+
+| Operation | Measured Latency | Sample |
+| :--- | :---: | :---: |
+| `MeshMemory` AES-256-GCM enc+dec (with AAD) | `0.003 ms/op` | 500 ops |
+| `PolicyEngine.evaluate` | `0.073 ms/call` | 500 calls |
+| `AuditLedger.append` (SHA3-256 + Ed25519) | `14.66 ms/entry` | 100 entries |
+| `AuditLedger.verify` (100 entries) | `27.43 ms` | 100 entries |
+
+## Project Structure
+
+```text
+.
+├── assets/brand/          # SVG logo, banner, and favicon
+├── site/                  # Static documentation landing page
+├── praxis/
+│   ├── core/              # GovernanceRuntime and SQLite AuditLedger
+│   ├── policymesh/        # Policy engine, parser, conflict detector, TrustScorer
+│   ├── humangate/         # FastAPI approval service, Dockerfile, React UI
+│   ├── meshmemory/        # AES-256-GCM encrypted memory + SQLite backend
+│   ├── sdk/               # @agent, @tool, @checkpoint decorators & adapters
+│   ├── cli/               # Typer CLI (init, policy, verify, report, status, eval)
+│   ├── evalforge/         # YAML scenario runner & assertion scorer
+│   ├── compliance_atlas/  # EU AI Act HTML/JSON indicator reporter
+│   ├── observatory/       # Prometheus metrics API, Dockerfile, React UI
+│   ├── cryptoledger/      # Rust post-quantum ledger crate
+│   ├── gateway/           # Rust Axum intercept gateway crate & Dockerfile
+│   ├── demo/              # Reproducible live demo & benchmark scripts
+│   ├── tests/             # Automated pytest regression suite
+│   └── docs/              # Architecture, audit reports, hackathon materials
+├── .github/               # Issue/PR templates and CODEOWNERS
+├── AUTHORS.md
+├── CITATION.cff
+├── CODE_OF_CONDUCT.md
+└── SUPPORT.md
+```
+
+## Documentation
+
+- [Documentation Index](praxis/docs/README.md)
+- [Architecture & Diagrams](praxis/docs/architecture.md)
+- [Hackathon Materials & PowerPoint](praxis/docs/hackathon/README.md)
+- [Final Engineering Report](praxis/docs/audit/FINAL_ENGINEERING_REPORT.md)
+- [Final Release Report](praxis/docs/audit/FINAL_RELEASE_REPORT.md)
+
+## Current Limitations
+
+- **Tamper-evident, not physically immutable:** `AuditLedger` detects modifications to entries, but an attacker with both the SQLite file and the Ed25519 signing private key could rewrite the chain from genesis unless head hashes are pinned externally.
+- **Rust proxies & Postgres reads:** `gateway` upstream LLM proxy routes and `cryptoledger` Postgres read methods remain stubs.
+- **Docker daemon:** Dockerfiles for `gateway`, `humangate/backend`, and `observatory/backend` are present, but container startup was not executed locally while Docker Desktop was stopped.
+- **Cedar DSL:** `CedarBridge` is a fail-closed stub until a real Cedar evaluator is integrated.
+- **Compliance scope:** Automated indicators cover EU AI Act Articles 9, 12, and 14 only and are **not** legal certification.
+
+## Contributing, Security & License
+
+- **Contributing:** See [praxis/CONTRIBUTING.md](praxis/CONTRIBUTING.md)
+- **Security Reporting:** See [praxis/SECURITY.md](praxis/SECURITY.md)
+- **Code of Conduct:** See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+- **Support:** See [SUPPORT.md](SUPPORT.md)
+- **License:** MIT — see [praxis/LICENSE](praxis/LICENSE)
+
+## Attribution
+
+Created and maintained by **Vansh Dhawan**, Founder of **Vecesta.co**.
