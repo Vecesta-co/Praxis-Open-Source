@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+title: "PRAXIS — The Open Agentic Governance Operating System"
+message: "If you use PRAXIS in your research or engineering work, please cite it using this metadata."
+type: software
+authors:
+  - family-names: Dhawan
+    given-names: Vansh
+    affiliation: Vecesta.co
+repository-code: "https://github.com/Vecesta-co/Praxis-Open-Source"
+url: "https://github.com/Vecesta-co/Praxis-Open-Source"
+license: MIT
+version: "0.1.0"
+date-released: "2026-05-01"
+keywords:
+  - ai-governance
+  - agentic-ai
+  - policy-engine
+  - human-in-the-loop
+  - audit-ledger
