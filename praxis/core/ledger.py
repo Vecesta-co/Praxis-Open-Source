@@ -76,15 +76,19 @@ def redact_sensitive(
         return {}
     blocklist = set(SENSITIVE_KEYS)
     if extra_fields:
-        blocklist.update(f.lower() for f in extra_fields)
+        if isinstance(extra_fields, (str, bytes)):
+            raise TypeError(
+                "extra_fields must be a sequence of field names (e.g. ['custom_secret']), not a bare string"
+            )
+        blocklist.update(f.strip().lower() for f in extra_fields if isinstance(f, str) and f.strip())
 
     def _walk(value: Any) -> Any:
         if isinstance(value, dict):
             return {
-                k: ("[REDACTED]" if str(k).lower() in blocklist else _walk(v))
+                k: ("[REDACTED]" if str(k).strip().lower() in blocklist else _walk(v))
                 for k, v in value.items()
             }
-        if isinstance(value, list):
+        if isinstance(value, (list, tuple)):
             return [_walk(v) for v in value]
         return value
 
@@ -405,7 +409,9 @@ class AuditLedger:
 
             sig_b64 = record.get("signature")
             pub_b64 = trusted_public_key_b64 or record.get("public_key")
-            if sig_b64 and pub_b64:
+            if sig_b64 and not pub_b64:
+                errors.append(f"Entry #{idx} (id={record['id']}): signature present without public_key")
+            elif sig_b64 and pub_b64:
                 try:
                     pub = Ed25519PublicKey.from_public_bytes(base64.b64decode(pub_b64))
                     pub.verify(base64.b64decode(sig_b64), record["entry_hash"].encode("ascii"))

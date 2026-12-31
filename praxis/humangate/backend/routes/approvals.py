@@ -5,40 +5,15 @@
 # License: MIT
 # ─────────────────────────────────────────────────────────────────
 
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.future import select
-from ..database import get_db
-from ..models import Checkpoint, CheckpointStatus
-from ..schemas import ApprovalRequest
+"""
+Unified alias for the authenticated, expiration-enforced HumanGate router.
 
-router = APIRouter()
+Previously this module contained duplicate unauthenticated approve/deny routes
+that lacked X-Reviewer-Token verification, expiration enforcement, and atomic
+conditional SQL updates. Re-exporting checkpoints.router guarantees consistent
+authorization regardless of which module is imported.
+"""
 
-@router.post("/{checkpoint_id}/approve")
-async def approve(checkpoint_id: int, db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(Checkpoint).filter(Checkpoint.id == checkpoint_id))
-    cp = result.scalars().first()
-    if not cp:
-        raise HTTPException(status_code=404, detail="Checkpoint not found")
-    
-    if cp.status != CheckpointStatus.PENDING:
-        raise HTTPException(status_code=400, detail="Checkpoint already processed")
-    
-    cp.status = CheckpointStatus.APPROVED
-    await db.commit()
-    return {"status": "approved"}
+from .checkpoints import router
 
-@router.post("/{checkpoint_id}/deny")
-async def deny(checkpoint_id: int, request: ApprovalRequest, db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(Checkpoint).filter(Checkpoint.id == checkpoint_id))
-    cp = result.scalars().first()
-    if not cp:
-        raise HTTPException(status_code=404, detail="Checkpoint not found")
-    
-    if cp.status != CheckpointStatus.PENDING:
-        raise HTTPException(status_code=400, detail="Checkpoint already processed")
-    
-    cp.status = CheckpointStatus.DENIED
-    cp.denial_reason = request.reason
-    await db.commit()
-    return {"status": "denied", "reason": request.reason}
+__all__ = ["router"]

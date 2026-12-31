@@ -5,8 +5,9 @@
 # License: MIT
 # ─────────────────────────────────────────────────────────────────
 
+import math
 from typing import Dict
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from prometheus_client import make_asgi_app
 from .metrics import ACTIONS_TOTAL, TRUST_SCORE
 
@@ -34,7 +35,12 @@ async def get_fleet_status():
 async def ingest_event(event: Dict):
     agent_id = str(event.get("agent_id", "unknown"))[:128]
     action_type = str(event.get("action_type", "unknown"))[:64]
-    trust_score = float(event.get("trust_score", 0.5))
+    try:
+        trust_score = float(event.get("trust_score", 0.5))
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail="trust_score must be a finite number") from exc
+    if not math.isfinite(trust_score):
+        raise HTTPException(status_code=400, detail="trust_score must be a finite number")
     trust_score = max(0.0, min(1.0, trust_score))
     ACTIONS_TOTAL.labels(agent_id=agent_id, action_type=action_type).inc()
     TRUST_SCORE.labels(agent_id=agent_id).set(trust_score)

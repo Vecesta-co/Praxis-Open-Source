@@ -178,11 +178,13 @@ async def deny_checkpoint(
 
 
 async def dispatch_notifications(cp: Checkpoint):
+    import logging
     from ..notify import email as email_mod, slack as slack_mod, webhook as webhook_mod
 
+    logger = logging.getLogger(__name__)
     for notifier in (slack_mod, email_mod, webhook_mod):
         try:
             await notifier.notify_checkpoint(cp)
-        except Exception:
+        except Exception as exc:
             # Notification delivery failure must not corrupt checkpoint state
-            pass
+            logger.warning("HumanGate notification failed (%s): %s", notifier.__name__, exc)
