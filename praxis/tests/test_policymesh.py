@@ -161,7 +161,12 @@ def test_risk_scoring_cedar_and_trust_default(tmp_path):
         PolicyRequest(agent_id="org/env/a1", action_type="ToolCall", session_id="s1"),
         "permit(principal, action, resource);",
     )
-    assert decision.allowed is False
+    assert decision.allowed is True
+    empty_decision = cedar.evaluate(
+        PolicyRequest(agent_id="org/env/a1", action_type="ToolCall", session_id="s1"),
+        "",
+    )
+    assert empty_decision.allowed is False
 
     scorer = TrustScorer(db_path=tmp_path / "trust.db")
     assert scorer.get_score("org/env/brand-new") == 0.5

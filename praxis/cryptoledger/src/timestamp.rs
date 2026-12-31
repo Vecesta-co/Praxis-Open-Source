@@ -5,11 +5,11 @@
 // License: MIT
 // ─────────────────────────────────────────────────────────────────
 
-use anyhow::Result;
-use base64::{Engine as _, engine::general_purpose};
+use anyhow::{bail, Result};
+use base64::{engine::general_purpose, Engine as _};
 use reqwest::Client;
 
-/// RFC 3161 Timestamp Client
+/// HTTP RFC 3161 Timestamp Authority (TSA) client.
 pub struct TimestampClient {
     tsa_url: String,
     http_client: Client,
@@ -23,21 +23,32 @@ impl TimestampClient {
         }
     }
 
-    /// Request a timestamp token for a given hash
-    pub async fn get_timestamp_token(&self, hash_bytes: &[u8]) -> Result<String> {
-        // This is a simplified implementation. A real RFC 3161 client
-        // would construct a TimeStampReq ASN.1 structure and parse the response.
-        // For the purposes of this OS, we simulate the interaction.
-        
-        // Mocking a TSA request
-        let response = self.http_client
+    /// Submit a timestamp query to the configured TSA endpoint and return the
+    /// base64-encoded response token bytes. Fails explicitly on empty URL or
+    /// non-success HTTP status rather than returning a simulated token.
+    pub async fn get_timestamp_token(&self, request_bytes: &[u8]) -> Result<String> {
+        if self.tsa_url.trim().is_empty() {
+            bail!("TSA URL is not configured");
+        }
+
+        let response = self
+            .http_client
             .post(&self.tsa_url)
             .header("Content-Type", "application/timestamp-query")
-            .body(hash_bytes.to_vec())
+            .body(request_bytes.to_vec())
             .send()
             .await?;
 
+        let status = response.status();
+        if !status.is_success() {
+            bail!("TSA endpoint returned HTTP {}", status);
+        }
+
         let token_bytes = response.bytes().await?;
+        if token_bytes.is_empty() {
+            bail!("TSA endpoint returned an empty timestamp token");
+        }
+
         Ok(general_purpose::STANDARD.encode(token_bytes))
     }
 }

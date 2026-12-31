@@ -447,3 +447,104 @@ class AuditLedger:
             encoding="utf-8",
         )
         return out
+
+    def anchor_head(
+        self,
+        anchor_path: str | Path,
+        chain_id: str = "default",
+    ) -> Dict[str, Any]:
+        """
+        Persist the current chain head hash as an external signed receipt (JSONL).
+        Store `anchor_path` separately from the SQLite database (ideally in WORM /
+        object-locked storage or a separate host) to detect full DB rewrites.
+        """
+        ver = self.verify(chain_id=chain_id)
+        if not ver.valid or not ver.head_hash:
+            raise ValueError(
+                f"Cannot anchor invalid or empty chain '{chain_id}' (errors={ver.errors})"
+            )
+        receipt: Dict[str, Any] = {
+            "chain_id": chain_id,
+            "entries_checked": ver.entries_checked,
+            "head_hash": ver.head_hash,
+            "anchored_at": datetime.now(timezone.utc).isoformat(),
+            "public_key": self.public_key_b64,
+            "signature": None,
+        }
+        if self._signing_key is not None:
+            msg = f"{chain_id}:{ver.entries_checked}:{ver.head_hash}".encode("ascii")
+            receipt["signature"] = base64.b64encode(self._signing_key.sign(msg)).decode("ascii")
+
+        out = Path(anchor_path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with out.open("a", encoding="utf-8") as fh:
+            fh.write(_canonical_json(receipt) + "\n")
+        return receipt
+
+    def verify_against_anchor(
+        self,
+        anchor_path: str | Path,
+        chain_id: str = "default",
+        trusted_public_key_b64: Optional[str] = None,
+    ) -> VerificationResult:
+        """
+        Verify the SQLite ledger against the latest externally pinned head-hash
+        receipt stored in `anchor_path`. Detects full chain rewrites or truncation.
+        """
+        path = Path(anchor_path)
+        if not path.exists():
+            return VerificationResult(
+                valid=False,
+                entries_checked=0,
+                chain_id=chain_id,
+                errors=[f"Anchor file not found: {path}"],
+            )
+        matching = []
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            rec = json.loads(line)
+            if rec.get("chain_id") == chain_id:
+                matching.append(rec)
+        if not matching:
+            return VerificationResult(
+                valid=False,
+                entries_checked=0,
+                chain_id=chain_id,
+                errors=[f"No anchor receipts found for chain '{chain_id}' in {path}"],
+            )
+
+        latest = matching[-1]
+        errors: List[str] = []
+        pub_b64 = trusted_public_key_b64 or latest.get("public_key")
+        sig_b64 = latest.get("signature")
+        if sig_b64 and pub_b64:
+            try:
+                pub = Ed25519PublicKey.from_public_bytes(base64.b64decode(pub_b64))
+                msg = f"{chain_id}:{latest['entries_checked']}:{latest['head_hash']}".encode("ascii")
+                pub.verify(base64.b64decode(sig_b64), msg)
+            except (InvalidSignature, ValueError, KeyError):
+                errors.append("Anchor receipt signature verification failed")
+
+        entries = self.get_entries(chain_id=chain_id, limit=100_000)
+        anchored_count = int(latest.get("entries_checked", 0))
+        anchored_hash = latest.get("head_hash")
+        ver = self.verify(chain_id=chain_id, trusted_public_key_b64=trusted_public_key_b64)
+        errors.extend(ver.errors)
+        if len(entries) < anchored_count:
+            errors.append(
+                f"Chain truncated: expected at least {anchored_count} entries from anchor, found {len(entries)}"
+            )
+        elif anchored_count > 0 and entries[anchored_count - 1].entry_hash != anchored_hash:
+            errors.append(
+                f"Anchored entry #{anchored_count - 1} hash mismatch "
+                f"(expected {anchored_hash[:12]}..., got {entries[anchored_count - 1].entry_hash[:12]}...)"
+            )
+
+        return VerificationResult(
+            valid=len(errors) == 0,
+            entries_checked=ver.entries_checked,
+            chain_id=chain_id,
+            head_hash=ver.head_hash,
+            errors=errors,
+        )
